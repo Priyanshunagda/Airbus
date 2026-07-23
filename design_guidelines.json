@@ -1,0 +1,151 @@
+{
+  "theme": "dark_and_light",
+  "typography": {
+    "headings": "Cabinet Grotesk",
+    "body": "Satoshi",
+    "weights": {
+      "headings": [500, 700, 800, 900],
+      "body": [400, 500, 600, 700]
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-none",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
+      "h3": "text-xl sm:text-2xl tracking-tight",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm",
+      "label": "text-xs uppercase tracking-[0.2em]"
+    },
+    "instructions_to_main_agent": "Use Cabinet Grotesk for all headings. Use Satoshi for all body text, buttons, and inputs. Ensure h1 uses tight letter spacing."
+  },
+  "colors": {
+    "archetype": "LUXURY_SWISS_TECH",
+    "description": "A sophisticated palette blending deep, authoritative blues with stark black/white structures, accented by premium warm orange for high-conversion actions.",
+    "light": {
+      "background": "#FDFDFD",
+      "foreground": "#0A0A0A",
+      "card": "#FFFFFF",
+      "card_foreground": "#0A0A0A",
+      "primary": "#1E3A8A",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#F4F4F5",
+      "secondary_foreground": "#18181B",
+      "accent": "#EA580C",
+      "accent_foreground": "#FFFFFF",
+      "muted": "#F4F4F5",
+      "muted_foreground": "#71717A",
+      "border": "#E4E4E7",
+      "ring": "#1E3A8A"
+    },
+    "dark": {
+      "background": "#050505",
+      "foreground": "#FAFAFA",
+      "card": "#0A0A0A",
+      "card_foreground": "#FAFAFA",
+      "primary": "#3B82F6",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#18181B",
+      "secondary_foreground": "#FAFAFA",
+      "accent": "#F97316",
+      "accent_foreground": "#FFFFFF",
+      "muted": "#18181B",
+      "muted_foreground": "#A1A1AA",
+      "border": "#27272A",
+      "ring": "#3B82F6"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": {
+      "light": "backdrop-blur-xl bg-white/70 border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.05)]",
+      "dark": "backdrop-blur-xl bg-black/60 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+    },
+    "shadows": {
+      "sm": "shadow-sm",
+      "md": "shadow-md shadow-slate-200/50 dark:shadow-none",
+      "lg": "shadow-xl shadow-slate-200/50 dark:shadow-none",
+      "glow": "drop-shadow-[0_0_15px_rgba(37,99,235,0.3)]"
+    },
+    "borders": {
+      "cards": "rounded-2xl",
+      "buttons": "rounded-full",
+      "inputs": "rounded-xl"
+    }
+  },
+  "components": {
+    "flight_card": {
+      "description": "Rounded corners (rounded-2xl), subtle shadow, white/dark card background. Sections for airline logo, flight timings, duration, stops, price, and expandable details.",
+      "badges": "Use absolute positioning or inline flex for badges like 'Cheapest' or 'Fastest'."
+    },
+    "filter_chip": "Pill-shaped (rounded-full), border border-border, bg-transparent. Active state: bg-primary text-primary-foreground. Hover: bg-secondary.",
+    "badges": "Small pill-shaped tags (rounded-full px-2.5 py-0.5 text-xs font-semibold). Green for refundable, Orange for limited seats, Blue for recommended.",
+    "buttons": "Pill-shaped (rounded-full) or smooth rounded (rounded-xl). Primary CTA uses primary color with hover transform (-translate-y-0.5) and shadow.",
+    "form_inputs": "Use Shadcn inputs, rounded-xl, border-border, focus ring (focus:ring-2 focus:ring-primary/20).",
+    "kpi_card": "Glassmorphism or solid card (rounded-2xl) with top-right subtle icons, large typography for numbers, and green/red trend indicators.",
+    "tabs": "Pill-shaped segmented controls for trip types (One-way, Round-trip). Smooth sliding animation for active state."
+  },
+  "layouts": {
+    "landing_hero": "Large 80vh hero with a luxury background image. The search widget overlaps the bottom of the hero (negative margin like -mt-24) to connect it to the content below. Search widget must use Glassmorphism.",
+    "search_results": "Grid layout. Sidebar (col-span-1 md:col-span-3 lg:col-span-3) for filters. Main content (col-span-1 md:col-span-9 lg:col-span-9) for flight cards. Sticky search summary bar at the top.",
+    "dashboard": "Sidebar navigation (w-64) + Main content area. Grid layouts (grid-cols-1 md:grid-cols-2 lg:grid-cols-4) for KPI cards. Large charts spanning multiple columns."
+  },
+  "motion": {
+    "library": "framer-motion",
+    "patterns": {
+      "hover": "Scale slightly (scale-[1.02]) or lift (-translate-y-1) with soft shadow transition.",
+      "page_transition": "Fade in with slight upward translation (y: 20 -> 0, opacity: 0 -> 1).",
+      "staggered_list": "Flight cards animate in sequentially using framer-motion staggerChildren."
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure primary text meets 4.5:1 ratio. Provide focus rings on all interactive elements.",
+    "data_testid": "MANDATORY: Add data-testid to all buttons, links, form inputs, and key informational elements using kebab-case (e.g., flight-search-button)."
+  },
+  "media": {
+    "image_urls": [
+      {
+        "category": "hero_background",
+        "url": "https://images.unsplash.com/photo-1499063078284-f78f7d89616a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHw0fHxhaXJwbGFuZSUyMGZseWluZyUyMGFib3ZlJTIwY2xvdWRzfGVufDB8fHx8MTc4NDc4ODc4N3ww&ixlib=rb-4.1.0&q=85",
+        "description": "White plane flying over gray clouds - perfect for a luxurious, expansive hero section."
+      },
+      {
+        "category": "luxury_terminal",
+        "url": "https://images.pexels.com/photos/4318372/pexels-photo-4318372.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Sleek modern airport terminal in Bangkok - for premium features or about sections."
+      },
+      {
+        "category": "empty_state",
+        "url": "https://images.pexels.com/photos/36376791/pexels-photo-36376791.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Calm and empty airport terminal with reflective glass - ideal for 'No Flights Found' or empty dashboard states."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Design an enterprise airline reservation platform (SkyBook Pro) with a luxury and premium aesthetic.",
+    "Create JS/JSX files only (no TypeScript/.tsx files).",
+    "Use framer-motion for all interactive elements, hover states, and page transitions.",
+    "Ensure dark and light mode compatibility with Shadcn UI. Implement a theme toggle.",
+    "Implement glassmorphism for sticky headers and the flight search widget floating over the hero image.",
+    "Do NOT use pure black or pure white; use the tinted background colors provided.",
+    "Use Cabinet Grotesk for headings and Satoshi for body. Never use Inter or Roboto.",
+    "Do NOT center align the app container (.App { text-align: center; } is banned).",
+    "Flight Search Widget: Include One-way, Round-trip, Multi-city tabs, autocomplete inputs, date picker, passenger dropdown, and a prominent Search CTA.",
+    "Flight Cards: Show airline logo, departure/arrival times, duration, stops, price, badges (e.g., 'Cheapest', 'Fastest'), and an expandable 'View Details' section for fare breakdown and baggage info.",
+    "Discount Engine Visualization: Price breakdown card showing original price, stacked discounts, taxes, GST, convenience fee, final price, and a prominent 'You Saved ₹XXXX' pill.",
+    "Admin Dashboard: Create a dense, data-rich layout using high-density grid protocol (3 or 4 columns). Show KPI cards, revenue charts, and a user/flight management table.",
+    "Auth Pages: Provide a polished login/register flow with role selection (Customer, Admin, Airline Manager, Support Executive).",
+    "Add data-testid attributes to all interactive elements."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: transition: all. Always add transitions for specific interactive elements excluding transforms.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons. Use Phosphor Icons or Lucide.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Use sonner for toasts, located in /app/src/components/ui/sonner.jsx or similar.",
+    "DO NOT use complete transparent background in header, overlays, any surface that has content under it. Example: Dropdown with transparent background."
+  ]
+}
