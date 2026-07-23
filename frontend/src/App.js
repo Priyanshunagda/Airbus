@@ -16,6 +16,7 @@ import AdminManager from "@/pages/AdminManager";
 import Coupons from "@/pages/Coupons";
 import BookingFlow from "@/pages/BookingFlow";
 import { PaymentSuccess, PaymentCancel } from "@/pages/PaymentPages";
+import SupportWorkspace from "@/pages/SupportWorkspace";
 
 function App() {
   return (
@@ -62,6 +63,14 @@ function App() {
                 element={
                   <ProtectedRoute roles={["admin", "airline_manager"]}>
                     <AdminManager />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/support"
+                element={
+                  <ProtectedRoute roles={["support", "admin"]}>
+                    <SupportWorkspace />
                   </ProtectedRoute>
                 }
               />

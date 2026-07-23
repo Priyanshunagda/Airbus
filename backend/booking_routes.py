@@ -222,7 +222,21 @@ def create_booking_router(db: AsyncIOMotorDatabase, get_current_user, require_ro
                 "confirmed_at": datetime.now(timezone.utc).isoformat(),
             }},
         )
-        logger.info(f"[MOCK EMAIL] Ticket for booking {booking['pnr']} sent to {booking['contact_email']}")
+        # Send confirmation email with PDF ticket (real via Resend if configured, otherwise MOCKED)
+        try:
+            fresh_booking = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
+            flight = await db.flights.find_one({"id": fresh_booking["flight_id"]}, {"_id": 0})
+            from pdf_ticket import generate_ticket_pdf
+            from email_service import send_booking_confirmation
+            pdf_bytes = generate_ticket_pdf(fresh_booking, flight)
+            result = await send_booking_confirmation(fresh_booking, flight, pdf_bytes)
+            await db.bookings.update_one(
+                {"id": booking_id},
+                {"$set": {"email_delivery": result}},
+            )
+        except Exception as e:
+            logger.warning(f"Email delivery failed for {booking_id}: {e}")
+        logger.info(f"Booking confirmed: {booking['pnr']} for {booking['contact_email']}")
 
     # ---------- Payment status polling ----------
     @router.get("/payments/status/{session_id}")

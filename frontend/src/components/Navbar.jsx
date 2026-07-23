@@ -32,6 +32,9 @@ export default function Navbar() {
           {user && user.role === "admin" && (
             <Link to="/admin" className="hover:text-primary transition-colors" data-testid="nav-admin">Admin</Link>
           )}
+          {user && (user.role === "support" || user.role === "admin") && (
+            <Link to="/support" className="hover:text-primary transition-colors" data-testid="nav-support">Support</Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-3">

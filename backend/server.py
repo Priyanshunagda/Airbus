@@ -29,6 +29,7 @@ from auth_utils import (
 from discount_engine import compute_price_breakdown
 from seed_data import seed_all
 from booking_routes import create_booking_router, create_admin_router
+from support_routes import create_extra_routes
 
 # ----------------- Setup -----------------
 mongo_url = os.environ["MONGO_URL"]
@@ -494,6 +495,7 @@ app.include_router(api_router)
 # Register booking + admin CRUD routers (defined in booking_routes.py)
 app.include_router(create_booking_router(db, get_current_user, require_roles))
 app.include_router(create_admin_router(db, require_roles))
+app.include_router(create_extra_routes(db, get_current_user, require_roles))
 
 # CORS — permissive for dev; production would use explicit origins.
 _cors = os.environ.get("CORS_ORIGINS", "*").split(",")
@@ -519,6 +521,15 @@ async def on_startup():
     await db.coupons.create_index("code", unique=True)
     await db.login_attempts.create_index("identifier")
     await db.password_reset_otps.create_index("email")
+    # TTL index for seat locks: MongoDB auto-purges after expiry (backup to app-side cleanup)
+    try:
+        await db.seat_locks.create_index("expires_at_dt", expireAfterSeconds=0)
+    except Exception:
+        pass
+    await db.seat_locks.create_index([("flight_id", 1), ("seat", 1)])
+    await db.refund_requests.create_index("booking_id")
+    await db.refund_requests.create_index("status")
+    await db.support_messages.create_index([("booking_id", 1), ("created_at", 1)])
 
     # Seed data
     result = await seed_all(db)
@@ -559,6 +570,20 @@ async def on_startup():
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
         logger.info(f"Seeded demo customer: {demo_email}")
+
+    # Seed a demo support executive
+    support_email = "support@skybookpro.com"
+    if not await db.users.find_one({"email": support_email}):
+        await db.users.insert_one({
+            "id": str(uuid.uuid4()),
+            "name": "Priya Support",
+            "email": support_email,
+            "password_hash": hash_password("Support@123"),
+            "role": "support",
+            "wallet_balance": 0.0,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        logger.info(f"Seeded support user: {support_email}")
 
 
 @app.on_event("shutdown")

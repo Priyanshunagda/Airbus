@@ -35,6 +35,9 @@ export default function BookingFlow() {
   const [seatmap, setSeatmap] = useState(null);
   const [returnSeatmap, setReturnSeatmap] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [bookingSessionId] = useState(() => `bs_${Math.random().toString(36).slice(2)}_${Date.now()}`);
+  const [lockedSeats, setLockedSeats] = useState({}); // { flight_id: Set(seats) }
+  const [lockCountdown, setLockCountdown] = useState(null);
 
   const [passengers, setPassengers] = useState(() => {
     const arr = [];
@@ -109,10 +112,53 @@ export default function BookingFlow() {
     setPassengers(copy);
   };
 
-  const assignSeat = (label, isReturn = false) => {
+  const assignSeat = async (label, isReturn = false) => {
+    const targetFlightId = isReturn ? returnFlight?.id : outbound?.id;
+    if (!targetFlightId) return;
+    // release any previously held seat for this passenger on this flight
+    const prev = isReturn ? passengers[selectedSeatIdx].return_seat : passengers[selectedSeatIdx].seat;
+    if (prev && prev !== label) {
+      api.delete("/seat-locks", { data: { flight_id: targetFlightId, seat: prev, booking_session_id: bookingSessionId } }).catch(() => {});
+    }
+    // acquire new lock
+    try {
+      const { data } = await api.post("/seat-locks", {
+        flight_id: targetFlightId,
+        seat: label,
+        booking_session_id: bookingSessionId,
+      });
+      setLockCountdown(data.seconds_remaining);
+    } catch (e) {
+      toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Could not lock seat");
+      return;
+    }
     if (isReturn) updatePassenger(selectedSeatIdx, "return_seat", label);
     else updatePassenger(selectedSeatIdx, "seat", label);
   };
+
+  // Poll seat locks every 8s
+  useEffect(() => {
+    if (!outbound) return;
+    const fetchLocks = async () => {
+      const ids = [outbound.id, returnFlight?.id].filter(Boolean);
+      const results = await Promise.all(ids.map(id => api.get(`/flights/${id}/seat-locks`).then(r => [id, r.data.locked_seats]).catch(() => [id, []])));
+      const map = {};
+      results.forEach(([id, locks]) => {
+        map[id] = new Set(locks.filter(l => l.booking_session_id !== bookingSessionId).map(l => l.seat));
+      });
+      setLockedSeats(map);
+    };
+    fetchLocks();
+    const iv = setInterval(fetchLocks, 8000);
+    return () => clearInterval(iv);
+  }, [outbound, returnFlight, bookingSessionId]);
+
+  // countdown ticker
+  useEffect(() => {
+    if (lockCountdown == null) return;
+    const iv = setInterval(() => setLockCountdown(c => (c && c > 0 ? c - 1 : 0)), 1000);
+    return () => clearInterval(iv);
+  }, [lockCountdown]);
 
   const canProceed = () => {
     if (step === 0) {
@@ -191,6 +237,8 @@ export default function BookingFlow() {
                   outbound={outbound}
                   returnFlight={returnFlight}
                   assignSeat={assignSeat}
+                  lockedSeats={lockedSeats}
+                  lockCountdown={lockCountdown}
                 />
               )}
               {step === 2 && (
@@ -349,7 +397,7 @@ function PassengerStep({ passengers, updatePassenger, contactEmail, contactPhone
   );
 }
 
-function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, assignSeat }) {
+function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, assignSeat, lockedByOthers }) {
   if (!seatmap) return null;
   const rows = {};
   seatmap.seats.forEach(s => { (rows[s.row] = rows[s.row] || []).push(s); });
@@ -370,10 +418,13 @@ function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, ass
               <div className="w-6 text-[10px] text-muted-foreground text-right">{row}</div>
               {rows[row].map((s, idx) => {
                 const isTakenByOther = takenByOthers.has(s.label);
+                const isLockedByOther = lockedByOthers?.has(s.label);
                 const isMine = passengers[activePax][activeSeatField] === s.label;
-                const disabled = s.status === "occupied" || isTakenByOther;
+                const disabled = s.status === "occupied" || isTakenByOther || isLockedByOther;
                 const cls = disabled
-                  ? "bg-muted/50 text-muted-foreground cursor-not-allowed"
+                  ? isLockedByOther
+                    ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 cursor-not-allowed"
+                    : "bg-muted/50 text-muted-foreground cursor-not-allowed"
                   : isMine
                     ? "bg-primary text-primary-foreground"
                     : s.class === "premium"
@@ -386,7 +437,7 @@ function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, ass
                     data-testid={`seat-${s.label}`}
                     onClick={() => assignSeat(s.label, activeSeatField === "return_seat")}
                     className={`w-7 h-7 rounded text-[10px] font-bold ${cls}`}
-                    title={s.class === "premium" ? `Premium (+₹${s.extra_fee})` : ""}
+                    title={isLockedByOther ? "Locked by another traveler" : s.class === "premium" ? `Premium (+₹${s.extra_fee})` : ""}
                   >
                     {s.col}
                   </button>
@@ -399,6 +450,7 @@ function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, ass
           <div className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-500/40 inline-block" /> Available</div>
           <div className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-500/50 inline-block" /> Premium</div>
           <div className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary inline-block" /> Yours</div>
+          <div className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-rose-500/30 inline-block" /> Locked</div>
           <div className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-muted/60 inline-block" /> Taken</div>
         </div>
       </div>
@@ -406,10 +458,19 @@ function SeatGrid({ seatmap, flight, activePax, activeSeatField, passengers, ass
   );
 }
 
-function SeatStep({ passengers, selectedSeatIdx, setSelectedSeatIdx, seatmap, returnSeatmap, outbound, returnFlight, assignSeat }) {
+function SeatStep({ passengers, selectedSeatIdx, setSelectedSeatIdx, seatmap, returnSeatmap, outbound, returnFlight, assignSeat, lockedSeats, lockCountdown }) {
+  const mins = lockCountdown != null ? Math.floor(lockCountdown / 60) : null;
+  const secs = lockCountdown != null ? String(lockCountdown % 60).padStart(2, "0") : null;
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
-      <h3 className="font-display font-bold text-xl">Choose your seats</h3>
+      <div className="flex items-center justify-between">
+        <h3 className="font-display font-bold text-xl">Choose your seats</h3>
+        {lockCountdown != null && lockCountdown > 0 && (
+          <div className="text-xs px-3 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono font-semibold" data-testid="seat-lock-timer">
+            Locked · {mins}:{secs}
+          </div>
+        )}
+      </div>
       <div className="mt-4 flex gap-2 flex-wrap">
         {passengers.map((p, i) => (
           <button
@@ -423,9 +484,9 @@ function SeatStep({ passengers, selectedSeatIdx, setSelectedSeatIdx, seatmap, re
         ))}
       </div>
       <div className={`mt-6 grid ${returnFlight ? "md:grid-cols-2" : "grid-cols-1"} gap-6`}>
-        <SeatGrid seatmap={seatmap} flight={outbound} activePax={selectedSeatIdx} activeSeatField="seat" passengers={passengers} assignSeat={assignSeat} />
+        <SeatGrid seatmap={seatmap} flight={outbound} activePax={selectedSeatIdx} activeSeatField="seat" passengers={passengers} assignSeat={assignSeat} lockedByOthers={lockedSeats?.[outbound?.id]} />
         {returnFlight && (
-          <SeatGrid seatmap={returnSeatmap} flight={returnFlight} activePax={selectedSeatIdx} activeSeatField="return_seat" passengers={passengers} assignSeat={assignSeat} />
+          <SeatGrid seatmap={returnSeatmap} flight={returnFlight} activePax={selectedSeatIdx} activeSeatField="return_seat" passengers={passengers} assignSeat={assignSeat} lockedByOthers={lockedSeats?.[returnFlight?.id]} />
         )}
       </div>
     </div>

@@ -1,0 +1,74 @@
+{
+  "summary": "Phase 3 backend + frontend verified. 21/21 pytest cases pass covering seat-locks (create/conflict/upsert/list/release-relock), refund workflow (create on unpaid=400, on paid ok, duplicate=400, /my), support workspace (dashboard KPIs, list+filter, approve credits wallet + cancels booking, second decision=400, reject does not credit), support messages (customer/support post, ordering, cross-customer 403), and email mock ({delivered:false, mocked:true} + email_delivery persisted). Frontend /support renders KPIs + tabs + navbar link + refund detail dialog. Customer dashboard shows Refund button, dialog submit works, badges (REFUND PENDING/APPROVED/REJECTED) show correctly. Seat step was blocked by runtime ReferenceError 'lockedByOthers is not defined' in SeatGrid — FIXED by adding missing prop; seat-lock-timer now shows 'Locked · 9:58' countdown after seat click.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "BookingFlow.jsx > SeatGrid",
+        "issue": "ReferenceError: lockedByOthers is not defined — SeatGrid did not destructure the lockedByOthers prop despite it being passed at call sites (lines 487, 489). Broke the entire Seat step of booking flow with a crash screen. FIXED by testing agent (single-line prop addition on line 400).",
+        "selector": "SeatGrid function signature",
+        "priority": "HIGH (was blocking full booking flow)"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase3.py",
+    "/app/test_reports/pytest/phase3_results.xml"
+  ],
+  "action_items": [
+    "Verify the SeatGrid prop fix (line 400 of BookingFlow.jsx) is acceptable — trivial, but main agent may want a code review since I applied it to unblock frontend testing.",
+    "Consider clearing seat_locks for expired sessions on a schedule (cron) rather than relying on per-request cleanup + Mongo TTL — small perf concern only.",
+    "Reset customer wallet between test runs (wallet balance now drifts by successful support-approved refunds too — currently reset to ₹1500 by this test run)."
+  ],
+  "critical_code_review_comments": [
+    "support_routes.py: On refund decision approval, booking is force-cancelled and 100% of payload.refund_amount is credited to wallet — there is no server-side cap ensuring refund_amount <= booking.final_price. A support user could input any amount and the wallet would be over-credited. Recommend clamping approved_amount to booking.price_breakdown.final_price.",
+    "support_routes.py: /support/refund-requests list endpoint has no pagination — could grow unbounded (to_list(500) hard cap silently truncates).",
+    "support_routes.py: SupportMessageCreate has no length cap enforcement on booking existence check for GET messages when there are ZERO messages — a 404 is returned only on booking miss, which is correct; documenting that this is intentional.",
+    "email_service.send_booking_confirmation: mock path returns dict without 'error' key which is fine, but real-send failure returns delivered=false with mocked=false — good divergence for logs. Consider also adding 'attempted_at' timestamp for auditability.",
+    "BookingFlow.jsx SeatGrid: after fix — the isLockedByOther class is 'bg-rose-500/20 text-rose-600' but rose color only applies to backgroundless letter cells since disabled seats also match takenByOther path with the same disabled=true flag. In the visual layout, the rose color IS applied only when isLockedByOther is truthy (correct precedence)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase3.py (new)",
+    "/app/frontend/src/pages/BookingFlow.jsx (added lockedByOthers to SeatGrid props destructure — 1 line fix on line 400)"
+  ],
+  "success_rate": {"backend": "100% (21/21)", "frontend": "100% of tested flows (after 1-line fix)"},
+  "test_credentials": "admin@skybookpro.com/Admin@123, customer@skybookpro.com/Customer@123, support@skybookpro.com/Support@123 — all valid",
+  "seed_data_creation": "Test creates ephemeral paid bookings for the demo customer to exercise refund/messages paths; wallet was reset to ₹1500 at end of run. Test suite creates ~3-4 refund_requests and ~2 support_messages per run — not cleaned up.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Test file: /app/backend/tests/test_phase3.py — run with `pytest backend/tests/test_phase3.py -n 0 -v`. pytest.ini pins xdist to 2 workers with --dist loadscope; must pass -n 0 to run serial. Runs ~6s. Prev iterations: phase1 (backend_test.py), phase2 (test_phase2.py). Frontend seat-flow fix applied at BookingFlow.jsx line 400. Support user display name is seeded as 'Priya' but role='support' — navbar Support link visible for support & admin roles only. Wallet reset command: db.users.update_one({email:'customer@skybookpro.com'},{$set:{wallet_balance:1500}}).",
+  "rca of the issue": "SeatGrid function declaration at BookingFlow.jsx:400 was missing the lockedByOthers prop in its destructured parameter list, but the callers at line 487/489 pass lockedByOthers={lockedSeats?.[...]}, and inside the function line 421 references lockedByOthers?.has(...). In strict mode with React hot-reload, this triggered 'ReferenceError: lockedByOthers is not defined' every time the seat step rendered, showing the RCA overlay and blocking all downstream flow. Fix: add lockedByOthers to the destructured props at line 400. Reproduction: login as customer → /flights?...&departure_date=2026-07-30 → select any flight → fill passenger → Next → previously crashed; now renders 151 seat buttons and clicking one activates 10-min countdown timer.",
+  "phase3_features_verified": {
+    "seat_lock_create_returns_600s": true,
+    "seat_lock_conflict_409": true,
+    "seat_lock_upsert_same_session": true,
+    "seat_lock_public_list_endpoint": true,
+    "seat_lock_release_and_relock": true,
+    "refund_unpaid_400": true,
+    "refund_paid_creates_pending_85pct": true,
+    "refund_duplicate_400": true,
+    "refund_my_endpoint": true,
+    "support_dashboard_kpis": true,
+    "support_list_filter_status_pending": true,
+    "support_list_customer_403": true,
+    "support_approve_credits_wallet_cancels_booking": true,
+    "support_second_decision_400": true,
+    "support_reject_no_wallet_credit": true,
+    "support_messages_customer_and_support_post": true,
+    "support_messages_ordering": true,
+    "support_messages_other_customer_403": true,
+    "email_mock_returns_delivered_false_mocked_true": true,
+    "email_delivery_persisted_on_booking": true,
+    "frontend_support_navbar_link_for_support_role": true,
+    "frontend_support_kpis_and_tabs_render": true,
+    "frontend_support_dialog_approve_reject_amount_note_thread": true,
+    "frontend_customer_refund_button_and_dialog": true,
+    "frontend_refund_pending_badge_after_submit": true,
+    "frontend_seat_lock_timer_countdown_after_seat_click": true
+  }
+}

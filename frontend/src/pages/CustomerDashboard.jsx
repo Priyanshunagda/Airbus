@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
-import api from "@/lib/api";
+import api, { formatApiErrorDetail } from "@/lib/api";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Wallet, Ticket, Heart, Bell, Plane, Download, X } from "lucide-react";
+import { Wallet, Ticket, Bell, Plane, Download, X, RefreshCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 
 function currency(v) { return `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`; }
@@ -15,12 +17,33 @@ export default function CustomerDashboard() {
   const { user } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refundOpen, setRefundOpen] = useState(null); // booking obj
+  const [refundReason, setRefundReason] = useState("");
+  const [refundRequests, setRefundRequests] = useState([]);
 
   const load = () => {
     setLoading(true);
-    api.get("/bookings").then(r => setBookings(r.data)).finally(() => setLoading(false));
+    Promise.all([
+      api.get("/bookings"),
+      api.get("/refund-requests/my").catch(() => ({ data: [] })),
+    ]).then(([b, r]) => {
+      setBookings(b.data);
+      setRefundRequests(r.data);
+    }).finally(() => setLoading(false));
   };
   useEffect(load, []);
+
+  const submitRefund = async () => {
+    if (!refundOpen || refundReason.trim().length < 3) return;
+    try {
+      await api.post("/refund-requests", { booking_id: refundOpen.id, reason: refundReason });
+      toast.success("Refund request submitted — support will respond soon");
+      setRefundOpen(null); setRefundReason("");
+      load();
+    } catch (e) { toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed"); }
+  };
+
+  const refundStatusFor = (bookingId) => refundRequests.find(r => r.booking_id === bookingId);
 
   const cancel = async (b) => {
     if (!confirm(`Cancel booking ${b.pnr}? A refund (85% for paid bookings) will be credited to your wallet.`)) return;
@@ -115,7 +138,21 @@ export default function CustomerDashboard() {
                             <Download className="w-3.5 h-3.5 mr-1" /> Ticket
                           </Button>
                         )}
-                        {b.status !== "cancelled" && (
+                        {b.status === "confirmed" && !refundStatusFor(b.id) && (
+                          <Button size="sm" variant="outline" onClick={() => setRefundOpen(b)} data-testid={`refund-${b.id}`} className="rounded-full">
+                            <RefreshCcw className="w-3.5 h-3.5 mr-1" /> Refund
+                          </Button>
+                        )}
+                        {refundStatusFor(b.id) && (
+                          <span className={`text-xs px-2 py-1 rounded-full font-semibold uppercase tracking-widest ${
+                            refundStatusFor(b.id).status === "pending" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                            refundStatusFor(b.id).status === "approved" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" :
+                            "bg-rose-500/15 text-rose-500"
+                          }`} data-testid={`refund-status-${b.id}`}>
+                            Refund {refundStatusFor(b.id).status}
+                          </span>
+                        )}
+                        {b.status === "pending_payment" && (
                           <Button size="sm" variant="ghost" onClick={() => cancel(b)} data-testid={`cancel-${b.id}`} className="rounded-full text-destructive">
                             <X className="w-3.5 h-3.5 mr-1" /> Cancel
                           </Button>
@@ -138,6 +175,27 @@ export default function CustomerDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Refund request dialog */}
+      <Dialog open={!!refundOpen} onOpenChange={(o) => !o && setRefundOpen(null)}>
+        <DialogContent className="bg-popover">
+          <DialogHeader>
+            <DialogTitle>Request refund · PNR {refundOpen?.pnr}</DialogTitle>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground">
+            Paid: <span className="font-semibold text-foreground">{currency(refundOpen?.price_breakdown?.final_price)}</span>
+            <p className="mt-2">Our support team will review your request within 24 hours. Approved refunds are credited to your SkyBook wallet.</p>
+          </div>
+          <div>
+            <label className="text-sm font-medium">Reason (helps our team decide faster)</label>
+            <Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} rows={4} data-testid="refund-reason" className="mt-2 rounded-xl" placeholder="e.g., Schedule conflict, medical emergency..." />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRefundOpen(null)} className="rounded-full">Cancel</Button>
+            <Button onClick={submitRefund} disabled={refundReason.trim().length < 3} data-testid="submit-refund" className="rounded-full">Submit request</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
