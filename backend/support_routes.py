@@ -195,7 +195,9 @@ def create_extra_routes(db: AsyncIOMotorDatabase, get_current_user, require_role
             raise HTTPException(404, "Booking not found")
 
         new_status = "approved" if payload.approve else "rejected"
-        approved_amount = payload.refund_amount if payload.approve else 0.0
+        # Server-side cap: approved_amount cannot exceed what customer actually paid.
+        max_refund = float(booking["price_breakdown"].get("final_price", 0))
+        approved_amount = min(payload.refund_amount, max_refund) if payload.approve else 0.0
 
         await db.refund_requests.update_one(
             {"id": req_id},

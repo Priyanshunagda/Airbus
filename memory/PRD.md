@@ -96,3 +96,30 @@ See `/app/memory/test_credentials.md` — admin@skybookpro.com / Admin@123 & cus
 - Playwright E2E automation suite in /app/automation
 - Postman collection export
 - Redis-backed rate limiting on public endpoints
+
+## Phase 3 — DONE (2026-07-23)
+- ✅ **Real Email via Resend** — `email_service.py` sends booking confirmation with PDF attachment; gracefully MOCKED when `RESEND_API_KEY` missing (returns `{delivered:false, mocked:true}` and logs). Email delivery status persisted on booking.
+- ✅ **Seat Lock (10-min MongoDB TTL)** — `POST/GET/DELETE /api/seat-locks`; conflict returns 409; idempotent same-session upsert; auto-purge via app-side cleanup + Mongo TTL index. Countdown timer shown in BookingFlow.
+- ✅ **Support Workspace** (`/support`) — role-gated dashboard for `support` + `admin`. KPIs (pending/approved/rejected/total refunded), tabs, refund detail dialog with amount adjust + note + message thread. Approve credits customer wallet & cancels booking. Server-side cap prevents over-crediting (approved_amount ≤ paid amount).
+- ✅ **Refund Request Flow** — customer submits from dashboard, badge shows status. Approve/reject sends notification email (mocked or real via Resend). 
+- ✅ Seeded support user: `support@skybookpro.com / Support@123`
+- ✅ 21/21 backend tests pass; all frontend flows verified
+
+## Prioritized Backlog (updated)
+
+### P0 — Next iteration (Phase 4)
+- Provide RESEND_API_KEY → real email delivery live
+- Fare calendar (30-day price grid per route)
+- Multi-city flight search + itinerary
+
+### P1
+- Loyalty tier + points earn/redeem
+- Push notifications for price drops on favorite routes
+- Bank offer stacking with coupon
+- CSV export of bookings & revenue for admin
+
+### P2
+- Playwright E2E automation suite
+- Redis rate limiting
+- Fare rules per airline (baggage tiers, cancellation policy per fare class)
+- CMS for marketing / offer landing pages
