@@ -67,6 +67,11 @@ export default function Navbar() {
                     <LayoutDashboard className="w-4 h-4 mr-2" /> Admin Panel
                   </DropdownMenuItem>
                 )}
+                {user.role === "admin" && (
+                  <DropdownMenuItem data-testid="menu-manage" onClick={() => navigate("/admin/manage")}>
+                    <LayoutDashboard className="w-4 h-4 mr-2" /> Manage Data
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="menu-logout" onClick={logout}>
                   <LogOut className="w-4 h-4 mr-2" /> Logout

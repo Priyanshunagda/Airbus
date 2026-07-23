@@ -28,6 +28,7 @@ from auth_utils import (
 )
 from discount_engine import compute_price_breakdown
 from seed_data import seed_all
+from booking_routes import create_booking_router, create_admin_router
 
 # ----------------- Setup -----------------
 mongo_url = os.environ["MONGO_URL"]
@@ -489,6 +490,10 @@ async def root():
 
 # Register router
 app.include_router(api_router)
+
+# Register booking + admin CRUD routers (defined in booking_routes.py)
+app.include_router(create_booking_router(db, get_current_user, require_roles))
+app.include_router(create_admin_router(db, require_roles))
 
 # CORS — permissive for dev; production would use explicit origins.
 _cors = os.environ.get("CORS_ORIGINS", "*").split(",")

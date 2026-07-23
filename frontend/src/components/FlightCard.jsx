@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,21 @@ const BADGE_STYLES = {
 
 export default function FlightCard({ flight, index = 0 }) {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const badges = flight.badges || [];
   const preview = flight.price_preview || {};
+
+  const handleSelect = (e) => {
+    e.stopPropagation();
+    const qs = new URLSearchParams({
+      flight_id: flight.id,
+      adults: params.get("adults") || "1",
+      children: params.get("children") || "0",
+      infants: params.get("infants") || "0",
+    });
+    navigate(`/book?${qs.toString()}`);
+  };
 
   return (
     <motion.div
@@ -104,6 +118,7 @@ export default function FlightCard({ flight, index = 0 }) {
           )}
           <Button
             data-testid={`select-flight-${flight.id}`}
+            onClick={handleSelect}
             className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground px-6"
           >
             Select

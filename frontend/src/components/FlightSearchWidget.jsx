@@ -76,7 +76,8 @@ export default function FlightSearchWidget({ compact = false, initial }) {
     if (returnDate && tripType === "round_trip") {
       params.set("return_date", format(returnDate, "yyyy-MM-dd"));
     }
-    navigate(`/flights?${params.toString()}`);
+    const path = tripType === "round_trip" && returnDate ? "/flights/round-trip" : "/flights";
+    navigate(`${path}?${params.toString()}`);
   };
 
   return (

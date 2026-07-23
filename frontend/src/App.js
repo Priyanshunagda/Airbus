@@ -9,9 +9,13 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import FlightResults from "@/pages/FlightResults";
+import RoundTripResults from "@/pages/RoundTripResults";
 import CustomerDashboard from "@/pages/CustomerDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import AdminManager from "@/pages/AdminManager";
 import Coupons from "@/pages/Coupons";
+import BookingFlow from "@/pages/BookingFlow";
+import { PaymentSuccess, PaymentCancel } from "@/pages/PaymentPages";
 
 function App() {
   return (
@@ -25,7 +29,18 @@ function App() {
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/flights" element={<FlightResults />} />
+              <Route path="/flights/round-trip" element={<RoundTripResults />} />
               <Route path="/coupons" element={<Coupons />} />
+              <Route
+                path="/book"
+                element={
+                  <ProtectedRoute>
+                    <BookingFlow />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/payment/success" element={<PaymentSuccess />} />
+              <Route path="/payment/cancel" element={<PaymentCancel />} />
               <Route
                 path="/dashboard"
                 element={
@@ -39,6 +54,14 @@ function App() {
                 element={
                   <ProtectedRoute roles={["admin", "airline_manager"]}>
                     <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/manage"
+                element={
+                  <ProtectedRoute roles={["admin", "airline_manager"]}>
+                    <AdminManager />
                   </ProtectedRoute>
                 }
               />
