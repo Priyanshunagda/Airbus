@@ -63,3 +63,36 @@ Build a production-ready airline reservation platform (like MakeMyTrip / Google 
 
 ## Test Credentials
 See `/app/memory/test_credentials.md` — admin@skybookpro.com / Admin@123 & customer@skybookpro.com / Customer@123.
+
+## Phase 2 — DONE (2026-07-23)
+- ✅ **Booking Flow** (4-step): passenger details, seat selection (dynamic seat-map per flight), meal & extra baggage, review with coupon apply, wallet toggle, price summary
+- ✅ **Stripe Checkout** (test mode via emergentintegrations shared key) → session creation, redirect, webhook `/api/webhook/stripe`, status polling `/api/payments/status/{session_id}`, wallet-only shortcut
+- ✅ **PDF Ticket** (ReportLab): boarding-pass layout with airline colors, QR code (PNR + route), fare breakdown, baggage, meals — download via `/api/bookings/{id}/ticket`
+- ✅ **Round-trip Results**: two-column side-by-side outbound + return picker, sticky combined-price bar with Continue CTA; passes both flight_ids to booking flow
+- ✅ **Admin Data Manager** (`/admin/manage`): tabbed UI with Flights (edit fare/seats, pause, delete), Airlines (CRUD), Airports (CRUD), Coupons (CRUD + toggle active)
+- ✅ **Customer Dashboard** upgraded: real bookings list, cancel booking (85% refund to wallet for paid bookings), download ticket PDF
+- ✅ **Seatmap API** with per-flight deterministic occupied seats + premium row pricing
+- ✅ **Mocked email** delivery — logs server-side, user downloads PDF in-app
+- ✅ 26/26 backend tests passing; all frontend flows verified
+
+## Prioritized Backlog (updated)
+
+### P0 — Next iteration (Phase 3)
+- Real email delivery (Resend/SendGrid) with PDF attachment
+- Refund/support workflow — Support Executive workspace to process refund tickets
+- Fare calendar (30-day price grid per route)
+- Real-time seat lock (Redis) to prevent race conditions
+
+### P1
+- Multi-city flight search + itinerary building
+- Loyalty tier + points earn/redeem
+- Push notifications (SSE / WebSocket) for price drops on favorite routes
+- Bank offer stacking with coupon
+- CSV export of bookings & revenue for admin
+
+### P2
+- Fare rules per airline (baggage tiers, cabin-based cancellation fees)
+- CMS for marketing pages / offer landing pages
+- Playwright E2E automation suite in /app/automation
+- Postman collection export
+- Redis-backed rate limiting on public endpoints
