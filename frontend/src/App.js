@@ -8,7 +8,9 @@ import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
+import EmployeeActivation from "@/pages/EmployeeActivation";
 import FlightResults from "@/pages/FlightResults";
+import LiveFlights from "@/pages/LiveFlights";
 import RoundTripResults from "@/pages/RoundTripResults";
 import CustomerDashboard from "@/pages/CustomerDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
@@ -29,7 +31,9 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/employee/activate" element={<EmployeeActivation />} />
               <Route path="/flights" element={<FlightResults />} />
+              <Route path="/flights/live" element={<ProtectedRoute><LiveFlights /></ProtectedRoute>} />
               <Route path="/flights/round-trip" element={<RoundTripResults />} />
               <Route path="/coupons" element={<Coupons />} />
               <Route
@@ -53,7 +57,7 @@ function App() {
               <Route
                 path="/admin"
                 element={
-                  <ProtectedRoute roles={["admin", "airline_manager"]}>
+                  <ProtectedRoute roles={["admin"]}>
                     <AdminDashboard />
                   </ProtectedRoute>
                 }
@@ -76,7 +80,7 @@ function App() {
               />
             </Routes>
           </BrowserRouter>
-          <Toaster position="top-right" richColors closeButton />
+          <Toaster />
         </div>
       </AuthProvider>
     </ThemeProvider>

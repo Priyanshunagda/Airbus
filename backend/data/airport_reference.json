@@ -1,0 +1,326 @@
+{
+  "airports": {
+    "AMD": {
+      "elevation_ft": 189,
+      "icao_code": "VAAH",
+      "latitude": 23.0772,
+      "longitude": 72.634697,
+      "official_name": "Sardar Vallabh Patel International Airport",
+      "reference_id": "VAAH"
+    },
+    "AMS": {
+      "elevation_ft": -11,
+      "icao_code": "EHAM",
+      "latitude": 52.308601,
+      "longitude": 4.76389,
+      "official_name": "Amsterdam Airport Schiphol",
+      "reference_id": "EHAM"
+    },
+    "AUH": {
+      "elevation_ft": 88,
+      "icao_code": "OMAA",
+      "latitude": 24.440966,
+      "longitude": 54.649237,
+      "official_name": "Zayed International Airport",
+      "reference_id": "OMAA"
+    },
+    "BKK": {
+      "elevation_ft": 5,
+      "icao_code": "VTBS",
+      "latitude": 13.6811,
+      "longitude": 100.747002,
+      "official_name": "Suvarnabhumi Airport",
+      "reference_id": "VTBS"
+    },
+    "BLR": {
+      "elevation_ft": 3000,
+      "icao_code": "VOBL",
+      "latitude": 13.1979,
+      "longitude": 77.706299,
+      "official_name": "Kempegowda International Airport Bengaluru",
+      "reference_id": "VOBL"
+    },
+    "BOM": {
+      "elevation_ft": 39,
+      "icao_code": "VABB",
+      "latitude": 19.088699,
+      "longitude": 72.867897,
+      "official_name": "Chhatrapati Shivaji Maharaj International Airport",
+      "reference_id": "VABB"
+    },
+    "CCU": {
+      "elevation_ft": 16,
+      "icao_code": "VECC",
+      "latitude": 22.654012,
+      "longitude": 88.44765,
+      "official_name": "Netaji Subhash Chandra Bose International Airport",
+      "reference_id": "VECC"
+    },
+    "CDG": {
+      "elevation_ft": 392,
+      "icao_code": "LFPG",
+      "latitude": 49.00896,
+      "longitude": 2.554117,
+      "official_name": "Charles de Gaulle International Airport",
+      "reference_id": "LFPG"
+    },
+    "COK": {
+      "elevation_ft": 30,
+      "icao_code": "VOCI",
+      "latitude": 10.151047,
+      "longitude": 76.400838,
+      "official_name": "Cochin International Airport",
+      "reference_id": "VOCI"
+    },
+    "DEL": {
+      "elevation_ft": 777,
+      "icao_code": "VIDP",
+      "latitude": 28.55563,
+      "longitude": 77.09519,
+      "official_name": "Indira Gandhi International Airport",
+      "reference_id": "VIDP"
+    },
+    "DOH": {
+      "elevation_ft": 13,
+      "icao_code": "OTHH",
+      "latitude": 25.273056,
+      "longitude": 51.608056,
+      "official_name": "Hamad International Airport",
+      "reference_id": "OTHH"
+    },
+    "DXB": {
+      "elevation_ft": 62,
+      "icao_code": "OMDB",
+      "latitude": 25.24979,
+      "longitude": 55.370992,
+      "official_name": "Dubai International Airport",
+      "reference_id": "OMDB"
+    },
+    "FRA": {
+      "elevation_ft": 364,
+      "icao_code": "EDDF",
+      "latitude": 50.026706,
+      "longitude": 8.55835,
+      "official_name": "Frankfurt Main Airport",
+      "reference_id": "EDDF"
+    },
+    "GAU": {
+      "elevation_ft": 162,
+      "icao_code": "VEGT",
+      "latitude": 26.106654,
+      "longitude": 91.585226,
+      "official_name": "Lokpriya Gopinath Bordoloi International Airport",
+      "reference_id": "VEGT"
+    },
+    "GOI": {
+      "elevation_ft": 150,
+      "icao_code": "VOGO",
+      "latitude": 15.380062,
+      "longitude": 73.833328,
+      "official_name": "Goa Dabolim International Airport",
+      "reference_id": "VOGO"
+    },
+    "HKG": {
+      "elevation_ft": 28,
+      "icao_code": "VHHH",
+      "latitude": 22.31184,
+      "longitude": 113.914862,
+      "official_name": "Hong Kong International Airport",
+      "reference_id": "VHHH"
+    },
+    "HYD": {
+      "elevation_ft": 2024,
+      "icao_code": "VOHS",
+      "latitude": 17.231318,
+      "longitude": 78.429855,
+      "official_name": "Rajiv Gandhi International Airport",
+      "reference_id": "VOHS"
+    },
+    "ICN": {
+      "elevation_ft": 23,
+      "icao_code": "RKSI",
+      "latitude": 37.469101,
+      "longitude": 126.450996,
+      "official_name": "Incheon International Airport",
+      "reference_id": "RKSI"
+    },
+    "IXB": {
+      "elevation_ft": 412,
+      "icao_code": "VEBD",
+      "latitude": 26.6812,
+      "longitude": 88.328598,
+      "official_name": "Bagdogra Airport",
+      "reference_id": "VEBD"
+    },
+    "IXC": {
+      "elevation_ft": 1012,
+      "icao_code": "VICG",
+      "latitude": 30.6735,
+      "longitude": 76.788498,
+      "official_name": "Shaheed Bhagat Singh International Airport",
+      "reference_id": "VICG"
+    },
+    "IXR": {
+      "elevation_ft": 2148,
+      "icao_code": "VERC",
+      "latitude": 23.314301,
+      "longitude": 85.321701,
+      "official_name": "Birsa Munda Airport",
+      "reference_id": "VERC"
+    },
+    "JAI": {
+      "elevation_ft": 1263,
+      "icao_code": "VIJP",
+      "latitude": 26.8242,
+      "longitude": 75.812202,
+      "official_name": "Jaipur International Airport",
+      "reference_id": "VIJP"
+    },
+    "JFK": {
+      "elevation_ft": 13,
+      "icao_code": "KJFK",
+      "latitude": 40.639447,
+      "longitude": -73.779317,
+      "official_name": "John F. Kennedy International Airport",
+      "reference_id": "KJFK"
+    },
+    "KUL": {
+      "elevation_ft": 69,
+      "icao_code": "WMKK",
+      "latitude": 2.74558,
+      "longitude": 101.709999,
+      "official_name": "Kuala Lumpur International Airport",
+      "reference_id": "WMKK"
+    },
+    "LAX": {
+      "elevation_ft": 125,
+      "icao_code": "KLAX",
+      "latitude": 33.942501,
+      "longitude": -118.407997,
+      "official_name": "Los Angeles International Airport",
+      "reference_id": "KLAX"
+    },
+    "LHR": {
+      "elevation_ft": 83,
+      "icao_code": "EGLL",
+      "latitude": 51.470748,
+      "longitude": -0.459909,
+      "official_name": "London Heathrow Airport",
+      "reference_id": "EGLL"
+    },
+    "LKO": {
+      "elevation_ft": 410,
+      "icao_code": "VILK",
+      "latitude": 26.760599,
+      "longitude": 80.889297,
+      "official_name": "Chaudhary Charan Singh International Airport",
+      "reference_id": "VILK"
+    },
+    "MAA": {
+      "elevation_ft": 52,
+      "icao_code": "VOMM",
+      "latitude": 12.990005,
+      "longitude": 80.169296,
+      "official_name": "Chennai International Airport",
+      "reference_id": "VOMM"
+    },
+    "NRT": {
+      "elevation_ft": 141,
+      "icao_code": "RJAA",
+      "latitude": 35.76858,
+      "longitude": 140.388714,
+      "official_name": "Narita International Airport",
+      "reference_id": "RJAA"
+    },
+    "ORD": {
+      "elevation_ft": 680,
+      "icao_code": "KORD",
+      "latitude": 41.9786,
+      "longitude": -87.9048,
+      "official_name": "Chicago O'Hare International Airport",
+      "reference_id": "KORD"
+    },
+    "PAT": {
+      "elevation_ft": 170,
+      "icao_code": "VEPT",
+      "latitude": 25.591299,
+      "longitude": 85.087997,
+      "official_name": "Jay Prakash Narayan Airport",
+      "reference_id": "VEPT"
+    },
+    "PNQ": {
+      "elevation_ft": 1942,
+      "icao_code": "VAPO",
+      "latitude": 18.5821,
+      "longitude": 73.919701,
+      "official_name": "Pune International Airport",
+      "reference_id": "VAPO"
+    },
+    "SFO": {
+      "elevation_ft": 13,
+      "icao_code": "KSFO",
+      "latitude": 37.619806,
+      "longitude": -122.374821,
+      "official_name": "San Francisco International Airport",
+      "reference_id": "KSFO"
+    },
+    "SIN": {
+      "elevation_ft": 22,
+      "icao_code": "WSSS",
+      "latitude": 1.35019,
+      "longitude": 103.994003,
+      "official_name": "Singapore Changi Airport",
+      "reference_id": "WSSS"
+    },
+    "SXR": {
+      "elevation_ft": 5429,
+      "icao_code": "VISR",
+      "latitude": 33.987099,
+      "longitude": 74.7742,
+      "official_name": "Srinagar International Airport",
+      "reference_id": "VISR"
+    },
+    "SYD": {
+      "elevation_ft": 21,
+      "icao_code": "YSSY",
+      "latitude": -33.946098,
+      "longitude": 151.177002,
+      "official_name": "Sydney Kingsford Smith International Airport",
+      "reference_id": "YSSY"
+    },
+    "TRV": {
+      "elevation_ft": 15,
+      "icao_code": "VOTV",
+      "latitude": 8.481889,
+      "longitude": 76.920029,
+      "official_name": "Thiruvananthapuram International Airport",
+      "reference_id": "VOTV"
+    },
+    "VNS": {
+      "elevation_ft": 266,
+      "icao_code": "VEBN",
+      "latitude": 25.452171,
+      "longitude": 82.862549,
+      "official_name": "Lal Bahadur Shastri International Airport",
+      "reference_id": "VEBN"
+    },
+    "YYZ": {
+      "elevation_ft": 569,
+      "icao_code": "CYYZ",
+      "latitude": 43.675935,
+      "longitude": -79.629421,
+      "official_name": "Toronto Pearson International Airport",
+      "reference_id": "CYYZ"
+    },
+    "ZRH": {
+      "elevation_ft": 1417,
+      "icao_code": "LSZH",
+      "latitude": 47.458056,
+      "longitude": 8.548056,
+      "official_name": "Zürich Airport",
+      "reference_id": "LSZH"
+    }
+  },
+  "snapshot_date": "2026-12-18",
+  "source": "https://ourairports.com/data/"
+}

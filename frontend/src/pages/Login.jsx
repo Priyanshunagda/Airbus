@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import { Plane } from "lucide-react";
+import { ROLE_HOME } from "@/lib/roles";
 
 export default function Login() {
   const { login, formatApiErrorDetail } = useAuth();
@@ -24,9 +25,8 @@ export default function Login() {
     setLoading(true);
     try {
       const u = await login(email, password);
-      toast.success(`Welcome back, ${u.name.split(" ")[0]}!`);
-      const to = u.role === "admin" ? "/admin" : (location.state?.from || "/");
-      navigate(to);
+      toast.success("Welcome back", { description: `Signed in as ${u.name}.` });
+      navigate(location.state?.from || ROLE_HOME[u.role] || "/", { replace: true });
     } catch (err) {
       setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
     } finally {
@@ -67,7 +67,6 @@ export default function Login() {
 
           <div className="mt-6 p-3 rounded-xl bg-secondary text-xs text-muted-foreground">
             <div className="font-semibold text-foreground mb-1">Demo credentials</div>
-            Admin: admin@skybookpro.com / Admin@123<br />
             Customer: customer@skybookpro.com / Customer@123
           </div>
         </motion.div>

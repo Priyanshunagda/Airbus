@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/context/AuthContext";
 import api, { formatApiErrorDetail } from "@/lib/api";
@@ -21,26 +21,39 @@ export default function CustomerDashboard() {
   const [refundReason, setRefundReason] = useState("");
   const [refundRequests, setRefundRequests] = useState([]);
 
-  const load = () => {
+  const load = useCallback((signal) => {
     setLoading(true);
     Promise.all([
-      api.get("/bookings"),
-      api.get("/refund-requests/my").catch(() => ({ data: [] })),
+      api.get("/bookings", { signal }),
+      api.get("/refund-requests/my", { signal }).catch(() => ({ data: [] })),
     ]).then(([b, r]) => {
+      if (signal?.aborted) return;
       setBookings(b.data);
       setRefundRequests(r.data);
-    }).finally(() => setLoading(false));
-  };
-  useEffect(load, []);
+    }).catch((error) => {
+      if (!signal?.aborted) toast.error("Couldn’t load your bookings", { description: formatApiErrorDetail(error.response?.data?.detail) });
+    }).finally(() => { if (!signal?.aborted) setLoading(false); });
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   const submitRefund = async () => {
     if (!refundOpen || refundReason.trim().length < 3) return;
     try {
       await api.post("/refund-requests", { booking_id: refundOpen.id, reason: refundReason });
-      toast.success("Refund request submitted — support will respond soon");
+      toast.success("Refund request submitted", {
+        description: "You can track its status in your dashboard.",
+      });
       setRefundOpen(null); setRefundReason("");
       load();
-    } catch (e) { toast.error(formatApiErrorDetail(e.response?.data?.detail) || "Failed"); }
+    } catch (error) {
+      toast.error("Couldn’t submit your refund request", {
+        description: formatApiErrorDetail(error.response?.data?.detail),
+      });
+    }
   };
 
   const refundStatusFor = (bookingId) => refundRequests.find(r => r.booking_id === bookingId);
@@ -49,9 +62,15 @@ export default function CustomerDashboard() {
     if (!confirm(`Cancel booking ${b.pnr}? A refund (85% for paid bookings) will be credited to your wallet.`)) return;
     try {
       const { data } = await api.post(`/bookings/${b.id}/cancel`);
-      toast.success(data.refund_amount ? `Cancelled — ${currency(data.refund_amount)} refunded to wallet` : "Cancelled");
+      toast.success("Booking cancelled", {
+        description: data.refund_amount ? `${currency(data.refund_amount)} was refunded to your wallet.` : undefined,
+      });
       load();
-    } catch (e) { toast.error("Cancel failed"); }
+    } catch (error) {
+      toast.error("Couldn’t cancel your booking", {
+        description: formatApiErrorDetail(error.response?.data?.detail),
+      });
+    }
   };
 
   const downloadTicket = async (b) => {

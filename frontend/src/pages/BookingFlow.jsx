@@ -73,7 +73,10 @@ export default function BookingFlow() {
       setSeatmap(sm1.data);
       if (f2) setReturnFlight(f2.data);
       if (sm2) setReturnSeatmap(sm2.data);
-    }).catch(() => toast.error("Failed to load flight")).finally(() => setLoading(false));
+    }).catch(() => toast.error("Couldn’t load this flight", {
+      id: "booking-flight-load",
+      description: "Return to flight search and choose another flight.",
+    })).finally(() => setLoading(false));
   }, [outboundId, returnId, user, navigate]);
 
   const requote = async () => {

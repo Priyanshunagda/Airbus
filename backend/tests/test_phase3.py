@@ -15,9 +15,8 @@ BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
 assert BASE_URL, "REACT_APP_BACKEND_URL must be set"
 API = f"{BASE_URL}/api"
 
-ADMIN = ("admin@skybookpro.com", "Admin@123")
+ADMIN = (os.environ.get("ADMIN_EMAIL", "admin@skybookpro.com"), os.environ.get("ADMIN_PASSWORD", "Admin@123"))
 CUSTOMER = ("customer@skybookpro.com", "Customer@123")
-SUPPORT = ("support@skybookpro.com", "Support@123")
 
 
 def _login(email, password):
@@ -52,8 +51,18 @@ def customer_id():
     _, u = _login(*CUSTOMER); return u["id"]
 
 @pytest.fixture(scope="session")
-def support_token():
-    tok, _ = _login(*SUPPORT); return tok
+def support_token(admin_token):
+    response = requests.post(f"{API}/auth/register", json={
+        "name": "Support test account",
+        "email": f"support_{uuid.uuid4().hex}@example.com",
+        "password": uuid.uuid4().hex,
+    })
+    assert response.status_code == 200, response.text
+    account = response.json()
+    role = requests.patch(f"{API}/admin/users/{account['user']['id']}/role",
+                          headers=_hdr(admin_token), json={"role": "support"})
+    assert role.status_code == 200, role.text
+    return account["access_token"]
 
 @pytest.fixture(scope="session")
 def flight_id():

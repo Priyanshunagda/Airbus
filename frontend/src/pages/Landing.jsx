@@ -1,116 +1,166 @@
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { ArrowDown, ArrowRight, Building2, MapPin, Search, TicketPercent } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import FlightSearchWidget from "@/components/FlightSearchWidget";
-import { Sparkles, Shield, Zap, Globe, TicketPercent } from "lucide-react";
+import api from "@/lib/api";
 
-const HERO_BG = "https://images.unsplash.com/photo-1499063078284-f78f7d89616a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHw0fHxhaXJwbGFuZSUyMGZseWluZyUyMGFib3ZlJTIwY2xvdWRzfGVufDB8fHx8MTc4NDc4ODc4N3ww&ixlib=rb-4.1.0&q=85";
+const HERO_IMAGE = "https://images.unsplash.com/photo-1499063078284-f78f7d89616a?auto=format&fit=crop&w=1920&q=85";
+const FEATURED_AIRPORTS = ["DEL", "BOM", "SIN", "DXB", "LHR", "JFK"];
 
-const features = [
-  { icon: Shield, title: "Secure Booking", desc: "Bank-grade encryption on every transaction" },
-  { icon: Zap, title: "Instant Confirmation", desc: "PNR + ticket delivered in seconds" },
-  { icon: Globe, title: "40+ Destinations", desc: "Domestic & international coverage" },
-  { icon: TicketPercent, title: "Real Discounts", desc: "Coupons, wallet, bank offers stack up" },
-];
+function AirportPhoto({ airport }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const photo = airport.photo;
+  if (!photo || unavailable) {
+    return <div className="flex h-32 items-center justify-center gap-2 bg-muted text-sm text-muted-foreground">
+      <Building2 aria-hidden="true" className="h-5 w-5" /> Photo unavailable
+    </div>;
+  }
+  return (
+    <figure>
+      <img src={photo.url} alt={airport.reference?.official_name || airport.name} loading="lazy" decoding="async"
+        referrerPolicy="no-referrer" className="h-36 w-full object-cover" onError={() => setUnavailable(true)} />
+      <figcaption className="px-4 pt-2 text-xs text-muted-foreground">
+        <a href={photo.source_url} className="underline underline-offset-2">{photo.credit}</a>
+        {" · "}<a href={photo.license_url} className="underline underline-offset-2">{photo.license}</a>
+      </figcaption>
+    </figure>
+  );
+}
 
-const offers = [
-  { code: "WELCOME500", title: "First Booking", desc: "Flat ₹500 off — new users only", tone: "from-emerald-500 to-teal-500" },
-  { code: "FLASH999", title: "Flash Sale", desc: "Flat ₹999 off — limited time", tone: "from-rose-500 to-orange-500" },
-  { code: "HDFCFEST", title: "HDFC Bank", desc: "12% off on HDFC credit cards", tone: "from-blue-500 to-indigo-500" },
-  { code: "LOYAL25", title: "Loyalty Reward", desc: "25% off for Platinum members", tone: "from-amber-500 to-yellow-500" },
-];
+function AirportDirectory() {
+  const searchId = useId();
+  const [airports, setAirports] = useState([]);
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    api.get("/airports", { params: { limit: 200 } })
+      .then(({ data }) => { setAirports(data); setStatus("ready"); })
+      .catch(() => setStatus("error"));
+  }, []);
+
+  const search = query.trim().toLowerCase();
+  const featured = FEATURED_AIRPORTS.map((code) => airports.find((airport) => airport.code === code)).filter(Boolean);
+  const visible = search
+    ? airports.filter((airport) => [airport.code, airport.city, airport.country, airport.name, airport.reference?.icao_code]
+      .some((value) => value?.toLowerCase().includes(search)))
+    : showAll ? airports : featured;
+
+  return (
+    <section id="airports" aria-labelledby="airports-title" className="scroll-mt-24">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="airports-title" className="font-display text-3xl font-bold sm:text-4xl">Explore airports</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Airport names, codes, and locations from <a href="https://ourairports.com/data/" className="underline underline-offset-4">OurAirports</a>.
+          </p>
+        </div>
+        <div className="relative w-full sm:w-64">
+          <label htmlFor={searchId} className="sr-only">Search the airport directory</label>
+          <Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <input id={searchId} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+            placeholder="City, country, or airport code" className="h-10 w-full rounded-lg border bg-card pl-9 pr-3 text-sm" />
+        </div>
+      </div>
+      {status === "loading" && <p role="status" className="text-sm text-muted-foreground">Loading airports…</p>}
+      {status === "error" && <p role="alert" className="text-sm text-destructive">The airport directory is temporarily unavailable.</p>}
+      {status === "ready" && visible.length === 0 && <p role="status" className="text-sm text-muted-foreground">No airports match your search.</p>}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map((airport) => (
+          <article key={airport.code} className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+            <AirportPhoto airport={airport} />
+            <div className="flex min-w-0 items-start gap-4 p-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/10 font-mono text-sm font-bold text-primary">{airport.code}</div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-semibold">{`${airport.city}, ${airport.country}`}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{airport.reference?.official_name || airport.name}</p>
+                {airport.reference && (
+                  <a className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    href={`https://ourairports.com/airports/${encodeURIComponent(airport.reference.reference_id)}/`}>
+                    <MapPin aria-hidden="true" className="h-3.5 w-3.5" /> Airport map
+                    {airport.reference.icao_code && <span className="ml-1 text-muted-foreground">· {airport.reference.icao_code}</span>}
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      {status === "ready" && !search && airports.length > featured.length && (
+        <button type="button" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}
+          className="mt-4 rounded-md py-2 text-sm font-semibold text-primary hover:underline">
+          {showAll ? "Show featured airports" : `View all ${airports.length} airports`}
+        </button>
+      )}
+    </section>
+  );
+}
 
 export default function Landing() {
+  const [offers, setOffers] = useState([]);
+
+  useEffect(() => {
+    api.get("/coupons").then(({ data }) => setOffers(data.slice(0, 3))).catch(() => {});
+  }, []);
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-background">
       <Navbar />
-
-      {/* Hero */}
-      <section className="relative min-h-[70vh] flex items-end pb-32 overflow-hidden">
-        <div
-          className="absolute inset-0 -z-10 bg-cover bg-center"
-          style={{ backgroundImage: `url(${HERO_BG})` }}
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/40 via-background/50 to-background dark:from-black/60 dark:via-black/70 dark:to-background" />
-
-        <div className="max-w-7xl mx-auto px-6 w-full pt-24">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-medium mb-6" data-testid="hero-badge">
-              <Sparkles className="w-3.5 h-3.5 text-accent" /> Enterprise-grade airline reservations
-            </div>
-            <h1 className="font-display font-black text-4xl sm:text-5xl lg:text-6xl leading-[0.95] tracking-tight max-w-3xl">
-              Book the sky.<br />
-              <span className="text-primary">Effortlessly.</span> <span className="text-accent">Beautifully.</span>
+      <main>
+        <section className="relative isolate overflow-hidden bg-[#102746] text-white">
+          <img src={HERO_IMAGE} alt="" fetchPriority="high"
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_48%]" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#08182f] via-[#0b2442]/70 to-[#0b2442]/20" />
+          <div className="mx-auto max-w-7xl px-5 pb-24 pt-12 sm:px-8 sm:pt-14">
+            <h1 className="font-display max-w-xl text-5xl font-bold leading-[0.98] tracking-tight sm:text-6xl lg:text-7xl">
+              Find your<br className="hidden sm:block" /> next flight.
             </h1>
-            <p className="text-lg text-muted-foreground max-w-xl mt-5">
-              Search 500+ flights across 15 airlines with real-time pricing, layered discounts, and a booking flow built for humans.
+            <p className="mt-5 max-w-sm text-base text-sky-50 sm:text-lg">
+              Compare fares, choose seats, and manage your trip in SkyBook Pro.
             </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Search widget floating over hero */}
-      <div className="max-w-7xl mx-auto px-6 -mt-24 relative z-10">
-        <FlightSearchWidget />
-      </div>
-
-      {/* Features */}
-      <section className="max-w-7xl mx-auto px-6 mt-24 grid grid-cols-2 md:grid-cols-4 gap-4" data-testid="features-grid">
-        {features.map((f, i) => (
-          <motion.div
-            key={f.title}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.05 }}
-            className="p-5 rounded-2xl border border-border bg-card hover:shadow-lg hover:-translate-y-1 transition-transform"
-          >
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary grid place-items-center mb-3">
-              <f.icon className="w-5 h-5" />
-            </div>
-            <h3 className="font-semibold">{f.title}</h3>
-            <p className="text-sm text-muted-foreground mt-1">{f.desc}</p>
-          </motion.div>
-        ))}
-      </section>
-
-      {/* Offers */}
-      <section className="max-w-7xl mx-auto px-6 mt-24">
-        <div className="flex items-end justify-between mb-6">
-          <div>
-            <h2 className="font-display font-bold text-3xl">Live offers</h2>
-            <p className="text-muted-foreground mt-1">Stack discounts with coupons, wallet & bank offers.</p>
+            <a href="#airports" className="mt-4 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-sky-50 hover:underline">
+              Explore airports <ArrowDown aria-hidden="true" className="h-4 w-4" />
+            </a>
           </div>
-          <Link to="/coupons" className="text-sm text-primary hover:underline" data-testid="link-view-all-offers">View all →</Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {offers.map((o, i) => (
-            <motion.div
-              key={o.code}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.05 }}
-              className={`relative rounded-2xl p-6 text-white bg-gradient-to-br ${o.tone} shadow-lg overflow-hidden`}
-              data-testid={`offer-card-${o.code}`}
-            >
-              <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/20 blur-xl" />
-              <div className="text-xs uppercase tracking-widest opacity-80">{o.title}</div>
-              <div className="font-display text-2xl font-bold mt-2">{o.code}</div>
-              <p className="text-sm opacity-90 mt-1">{o.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      <footer className="mt-32 border-t border-border">
-        <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div>© {new Date().getFullYear()} SkyBook Pro. Enterprise Airline Reservations.</div>
-          <div className="flex gap-6">
-            <Link to="/login" className="hover:text-foreground">Login</Link>
-            <Link to="/register" className="hover:text-foreground">Register</Link>
-            <a href="#" className="hover:text-foreground">Support</a>
+        </section>
+        <div className="relative z-10 mx-auto -mt-16 max-w-7xl px-5 sm:px-8">
+          <FlightSearchWidget initial={{ source: "DEL", destination: "BOM" }} />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <p>Flight schedules, fares, and availability use demo inventory.</p>
+            <Link to="/flights/live" className="font-semibold text-primary hover:underline">Search live airline offers</Link>
           </div>
+        </div>
+
+        <div className="mx-auto max-w-7xl space-y-14 px-5 py-12 sm:px-8 sm:py-16">
+          <AirportDirectory />
+          {offers.length > 0 && (
+            <section aria-labelledby="offers-title">
+              <div className="mb-5 flex items-center justify-between gap-4">
+                <h2 id="offers-title" className="font-display text-3xl font-bold sm:text-4xl">Booking offers</h2>
+                <Link to="/coupons" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline" data-testid="link-view-all-offers">
+                  View all <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {offers.map((offer) => (
+                  <article key={offer.code} className="rounded-2xl border bg-card p-5" data-testid={`offer-card-${offer.code}`}>
+                    <TicketPercent aria-hidden="true" className="mb-3 h-5 w-5 text-primary" />
+                    <h3 className="font-semibold">{offer.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{offer.description}</p>
+                    <p className="mt-3 font-mono text-sm font-semibold text-primary">{offer.code}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-5 py-6 text-sm text-muted-foreground sm:px-8">
+          <span>© {new Date().getFullYear()} SkyBook Pro</span>
+          <Link to="/dashboard" className="hover:text-foreground">Manage my trips</Link>
         </div>
       </footer>
     </div>

@@ -16,7 +16,6 @@ export default function ForgotPassword() {
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [devOtp, setDevOtp] = useState("");
   const navigate = useNavigate();
 
   const requestOtp = async (e) => {
@@ -25,8 +24,7 @@ export default function ForgotPassword() {
     setLoading(true);
     try {
       const { data } = await api.post("/auth/forgot-password", { email });
-      if (data.otp) setDevOtp(data.otp);
-      toast.success("OTP sent (mock). Check screen for dev OTP.");
+      toast.info("Check your email", { description: data.message });
       setStep(2);
     } catch (err) {
       setError(formatApiErrorDetail(err.response?.data?.detail));
@@ -41,7 +39,7 @@ export default function ForgotPassword() {
     setLoading(true);
     try {
       await api.post("/auth/verify-otp", { email, otp, new_password: newPassword });
-      toast.success("Password reset successful. Please log in.");
+      toast.success("Password updated", { description: "Sign in with your new password." });
       navigate("/login");
     } catch (err) {
       setError(formatApiErrorDetail(err.response?.data?.detail));
@@ -62,7 +60,7 @@ export default function ForgotPassword() {
             {step === 1 ? "Forgot password?" : "Verify OTP"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {step === 1 ? "We'll send a 6-digit OTP to reset your password." : `OTP sent to ${email}`}
+            {step === 1 ? "We'll email a six-digit code to reset your password." : `Enter the code sent to ${email}.`}
           </p>
 
           {step === 1 ? (
@@ -78,11 +76,6 @@ export default function ForgotPassword() {
             </form>
           ) : (
             <form onSubmit={verifyAndReset} className="mt-6 space-y-4" data-testid="verify-form">
-              {devOtp && (
-                <div className="p-3 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs" data-testid="dev-otp">
-                  DEV OTP: <span className="font-mono font-bold">{devOtp}</span>
-                </div>
-              )}
               <div>
                 <Label>6-digit OTP</Label>
                 <Input required maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} data-testid="verify-otp" className="h-11 rounded-xl mt-1 tracking-widest text-center font-mono" />

@@ -5,21 +5,14 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import { Plane } from "lucide-react";
 
-const ROLES = [
-  { value: "customer", label: "Customer" },
-  { value: "airline_manager", label: "Airline Manager" },
-  { value: "support", label: "Support Executive" },
-];
-
 export default function Register() {
   const { register, formatApiErrorDetail } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: "", email: "", password: "", role: "customer" });
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,7 +22,7 @@ export default function Register() {
     setLoading(true);
     try {
       await register(form);
-      toast.success("Account created — welcome to SkyBook Pro!");
+      toast.success("Account created", { description: "You’re signed in and ready to search for flights." });
       navigate("/");
     } catch (err) {
       setError(formatApiErrorDetail(err.response?.data?.detail) || err.message);
@@ -62,15 +55,6 @@ export default function Register() {
               <Label>Password</Label>
               <Input type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} data-testid="register-password" className="h-11 rounded-xl mt-1" />
               <p className="text-xs text-muted-foreground mt-1">At least 6 characters.</p>
-            </div>
-            <div>
-              <Label>Role</Label>
-              <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                <SelectTrigger className="h-11 rounded-xl mt-1" data-testid="register-role"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-popover">
-                  {ROLES.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
             </div>
             {error && <div className="text-sm text-destructive" data-testid="register-error">{error}</div>}
             <Button type="submit" disabled={loading} data-testid="register-submit" className="w-full h-11 rounded-full bg-primary hover:bg-primary/90">

@@ -2,3 +2,98 @@
 .App {
   min-height: 100vh;
 }
+
+.app-toaster [data-sonner-toast][data-styled="true"] {
+  --status-color: var(--primary);
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 48px 12px 12px;
+  font-family: inherit;
+  color: hsl(var(--card-foreground));
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  box-shadow: 0 8px 24px hsl(222 35% 10% / 0.13);
+}
+
+.app-toaster [data-sonner-toast][data-type="success"] {
+  --status-color: 154 77% 26%;
+}
+
+.app-toaster [data-sonner-toast][data-type="error"] {
+  --status-color: 0 70% 43%;
+}
+
+.app-toaster [data-sonner-toast][data-type="warning"] {
+  --status-color: 36 93% 29%;
+}
+
+.dark .app-toaster [data-sonner-toast][data-type="success"] {
+  --status-color: 152 72% 55%;
+}
+
+.dark .app-toaster [data-sonner-toast][data-type="error"] {
+  --status-color: 0 92% 76%;
+}
+
+.dark .app-toaster [data-sonner-toast][data-type="warning"] {
+  --status-color: 43 95% 65%;
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 9px;
+  color: hsl(var(--status-color));
+  background: hsl(var(--status-color) / 0.1);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-icon] svg {
+  margin: 0;
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-content] {
+  min-width: 0;
+  min-height: 32px;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-title] {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-description] {
+  font-size: 13px;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 8px;
+  left: auto;
+  right: auto;
+  inset-inline-end: 8px;
+  width: 32px;
+  height: 32px;
+  transform: none;
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+  box-shadow: none;
+}

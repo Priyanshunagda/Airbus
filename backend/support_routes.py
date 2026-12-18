@@ -144,7 +144,7 @@ def create_extra_routes(db: AsyncIOMotorDatabase, get_current_user, require_role
         if not booking:
             raise HTTPException(404, "Booking not found")
         # Customer can post only on own booking; support/admin can post on any.
-        if user["role"] == "customer" and booking["user_id"] != user["id"]:
+        if user["role"] not in {"support", "admin"} and booking["user_id"] != user["id"]:
             raise HTTPException(403, "Not your booking")
 
         doc = {
@@ -165,7 +165,7 @@ def create_extra_routes(db: AsyncIOMotorDatabase, get_current_user, require_role
         booking = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
         if not booking:
             raise HTTPException(404, "Booking not found")
-        if user["role"] == "customer" and booking["user_id"] != user["id"]:
+        if user["role"] not in {"support", "admin"} and booking["user_id"] != user["id"]:
             raise HTTPException(403, "Not your booking")
         items = await db.support_messages.find({"booking_id": booking_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
         return items

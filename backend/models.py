@@ -1,5 +1,6 @@
 """Pydantic models for SkyBook Pro."""
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import AnyHttpUrl, BaseModel, EmailStr, Field, ConfigDict, StringConstraints
+from typing import Annotated
 from typing import Optional, List, Literal
 from datetime import datetime, timezone
 import uuid
@@ -14,6 +15,34 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
     role: Optional[Role] = "customer"
+
+
+class StaffRoleUpdate(BaseModel):
+    role: Literal["customer", "airline_manager", "support"]
+    airline_code: Optional[str] = Field(default=None, min_length=2, max_length=3)
+    name: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]] = None
+    department: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]] = None
+    job_title: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]] = None
+    active: Optional[bool] = None
+
+
+class EmployeeInvite(StaffRoleUpdate):
+    role: Literal["airline_manager", "support"]
+    email: EmailStr
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+
+
+class EmployeeActivation(BaseModel):
+    token: str = Field(min_length=40, max_length=100)
+    password: str = Field(min_length=12, max_length=72)
+
+
+class AirportPhoto(BaseModel):
+    url: AnyHttpUrl
+    source_url: AnyHttpUrl
+    credit: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
+    license: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    license_url: AnyHttpUrl
 
 
 class LoginRequest(BaseModel):

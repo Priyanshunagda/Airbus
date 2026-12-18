@@ -1,8 +1,10 @@
 """Seed realistic airport, airline, flight, coupon data for SkyBook Pro."""
 import random
 import uuid
+from math import asin, cos, radians, sin, sqrt
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any
+from pymongo import UpdateOne
 
 
 AIRPORTS: List[Dict[str, Any]] = [
@@ -90,6 +92,70 @@ AIRCRAFT_TYPES = [
 
 CABIN_CLASSES = ["economy", "premium_economy", "business", "first"]
 TERMINALS = ["T1", "T2", "T3", "T4"]
+
+
+def _distance(left, right):
+    lat1, lat2 = radians(left["latitude"]), radians(right["latitude"])
+    delta_lon = radians(left["longitude"] - right["longitude"])
+    haversine = sin((lat1 - lat2) / 2) ** 2 + cos(lat1) * cos(lat2) * sin(delta_lon / 2) ** 2
+    return 12742 * asin(sqrt(min(haversine, 1)))
+
+
+async def seed_destination_coverage(db, airport_reference: dict) -> int:
+    """Add a rolling two-week demo schedule. Existing flight edits are preserved."""
+    airports = {airport["code"]: airport async for airport in db.airports.find({"code": {"$in": list(airport_reference)}})}
+    airlines = {airline["code"]: airline async for airline in db.airlines.find({"code": {"$in": ["AI", "EK", "SQ", "BA", "AF"]}})}
+    if not airlines:
+        return 0
+    routes = set()
+    for code, airport in airports.items():
+        other_codes = [other for other in airports if other != code]
+        for domestic in (True, False):
+            candidates = [other for other in other_codes if (airports[other]["country"] == airport["country"]) == domestic]
+            if not domestic:
+                hubs = [other for other in candidates if other in {"DEL", "DXB", "SIN", "LHR", "JFK", "CDG"}]
+                candidates = hubs or candidates
+            if candidates:
+                nearest = min(candidates, key=lambda other: _distance(airport_reference[code], airport_reference[other]))
+                routes.update({(code, nearest), (nearest, code)})
+
+    midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    hubs = {"DEL": "AI", "DXB": "EK", "SIN": "SQ", "LHR": "BA", "CDG": "AF"}
+    seats_and_fare = {"economy": (144, 1), "premium_economy": (32, 1.5), "business": (20, 2.4), "first": (6, 3.5)}
+    inserted = 0
+    operations = []
+    for source, destination in sorted(routes):
+        airline = airlines.get(hubs.get(source)) or airlines.get(hubs.get(destination)) or airlines[sorted(airlines)[0]]
+        distance = _distance(airport_reference[source], airport_reference[destination])
+        duration = max(45, round(35 + distance / 13))
+        route_key = uuid.uuid5(uuid.NAMESPACE_URL, f"skybook/demo/{source}/{destination}").int
+        for day in range(14):
+            departure = midnight + timedelta(days=day, hours=5 + route_key % 15)
+            arrival = departure + timedelta(minutes=duration)
+            for cabin, (seats, multiplier) in seats_and_fare.items():
+                flight_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"skybook/demo/{source}/{destination}/{departure.date()}/{cabin}"))
+                fare = round((1300 + distance * 4.5) * multiplier, 2)
+                doc = {
+                    "id": flight_id, "source_code": source, "destination_code": destination,
+                    "source_city": airports[source]["city"], "destination_city": airports[destination]["city"],
+                    "airline_id": airline["id"], "airline_code": airline["code"], "airline_name": airline["name"],
+                    "airline_color": airline["color"], "airline_rating": airline.get("rating", 4),
+                    "flight_number": f"{airline['code']}-{1000 + route_key % 9000}", "cabin_class": cabin,
+                    "departure_time": departure.isoformat(), "arrival_time": arrival.isoformat(), "duration_minutes": duration,
+                    "aircraft": "Boeing 787-9" if distance > 3000 else "Airbus A320neo", "stops": 0, "layover_city": None,
+                    "base_fare": fare, "tax": round(fare * 0.08 + 250, 2), "convenience_fee": 150,
+                    "total_seats": seats, "available_seats": seats, "refundable": cabin != "economy",
+                    "meals_included": cabin != "economy", "baggage_kg": 15, "cabin_baggage_kg": 7,
+                    "terminal_source": "T1", "terminal_destination": "T1", "tags": [],
+                    "active": True, "inventory_source": "demo",
+                }
+                operations.append(UpdateOne({"id": flight_id}, {"$setOnInsert": doc}, upsert=True))
+                if len(operations) == 500:
+                    inserted += (await db.flights.bulk_write(operations, ordered=False)).upserted_count
+                    operations.clear()
+    if operations:
+        inserted += (await db.flights.bulk_write(operations, ordered=False)).upserted_count
+    return inserted
 
 
 def _duration_minutes(src_code: str, dst_code: str) -> int:

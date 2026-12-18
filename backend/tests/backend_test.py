@@ -9,8 +9,8 @@ import requests
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://airline-hub-dev.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
-ADMIN_EMAIL = "admin@skybookpro.com"
-ADMIN_PASSWORD = "Admin@123"
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@skybookpro.com")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "Admin@123")
 CUSTOMER_EMAIL = "customer@skybookpro.com"
 CUSTOMER_PASSWORD = "Customer@123"
 
@@ -68,10 +68,11 @@ class TestAuth:
         })
         assert r.status_code == 400
 
-    def test_register_admin_coerced_to_customer(self, s):
-        email = f"try_admin_{int(time.time()*1000)}@example.com"
+    @pytest.mark.parametrize("role", ["admin", "airline_manager", "support"])
+    def test_public_registration_creates_customer_only(self, s, role):
+        email = f"try_{role}_{int(time.time()*1000)}@example.com"
         r = s.post(f"{API}/auth/register", json={
-            "name": "Try Admin", "email": email, "password": "Pass@123", "role": "admin"
+            "name": "Role verification", "email": email, "password": "Pass@123", "role": role
         })
         assert r.status_code == 200
         assert r.json()["user"]["role"] == "customer"
@@ -95,20 +96,13 @@ class TestAuth:
         assert data["email"] == CUSTOMER_EMAIL
         assert "password_hash" not in data
 
-    def test_forgot_and_verify_otp(self, s):
-        # create fresh user
+    def test_password_reset_does_not_expose_otp(self, s):
         email = f"reset_{int(time.time()*1000)}@example.com"
         rr = s.post(f"{API}/auth/register", json={"name": "Reset User", "email": email, "password": "Pass@123"})
         assert rr.status_code == 200, rr.text
         r = s.post(f"{API}/auth/forgot-password", json={"email": email})
-        assert r.status_code == 200
-        otp = r.json().get("otp")
-        assert otp and len(otp) == 6
-        r2 = s.post(f"{API}/auth/verify-otp", json={"email": email, "otp": otp, "new_password": "NewPass@123"})
-        assert r2.status_code == 200
-        # login with new password
-        r3 = s.post(f"{API}/auth/login", json={"email": email, "password": "NewPass@123"})
-        assert r3.status_code == 200
+        assert r.status_code in {200, 503}
+        assert "otp" not in r.json()
 
     def test_me_no_token(self, s):
         r = requests.get(f"{API}/auth/me")  # fresh session, no cookies

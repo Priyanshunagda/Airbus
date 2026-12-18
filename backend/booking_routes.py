@@ -1,5 +1,6 @@
 """Booking and payment routes for SkyBook Pro."""
 import os
+import re
 import uuid
 import random
 import string
@@ -7,13 +8,14 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional, List, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response, Depends
+from fastapi import APIRouter, HTTPException, Request, Response, Depends, Query
 from fastapi.responses import Response as FastResponse
 from pydantic import BaseModel, Field
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from discount_engine import compute_price_breakdown
 from pdf_ticket import generate_ticket_pdf
+from models import AirportPhoto
 
 logger = logging.getLogger("skybook.booking")
 
@@ -61,7 +63,7 @@ def create_booking_router(db: AsyncIOMotorDatabase, get_current_user, require_ro
         return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
     async def _get_flight(flight_id: str) -> dict:
-        f = await db.flights.find_one({"id": flight_id}, {"_id": 0})
+        f = await db.flights.find_one({"id": flight_id, "active": {"$ne": False}}, {"_id": 0})
         if not f:
             raise HTTPException(status_code=404, detail=f"Flight not found: {flight_id}")
         return f
@@ -392,24 +394,32 @@ def create_booking_router(db: AsyncIOMotorDatabase, get_current_user, require_ro
 def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
     router = APIRouter(prefix="/api/admin")
 
+    def flight_scope(user: dict) -> dict:
+        if user["role"] == "admin":
+            return {}
+        code = user.get("airline_code")
+        if not code:
+            raise HTTPException(403, "No airline assigned")
+        return {"airline_code": code}
+
     # ---- Flights CRUD ----
     class FlightCreate(BaseModel):
-        flight_number: str
+        flight_number: str = Field(min_length=2, max_length=20)
         airline_code: str
         source_code: str
         destination_code: str
         departure_time: str
         arrival_time: str
-        duration_minutes: int
-        stops: int = 0
+        duration_minutes: int = Field(gt=0)
+        stops: int = Field(default=0, ge=0, le=2)
         layover_city: Optional[str] = None
         aircraft: str
         cabin_class: Literal["economy", "premium_economy", "business", "first"] = "economy"
-        base_fare: float
-        tax: float = 0
-        convenience_fee: float = 150
-        total_seats: int = 180
-        available_seats: int = 180
+        base_fare: float = Field(ge=0)
+        tax: float = Field(default=0, ge=0)
+        convenience_fee: float = Field(default=150, ge=0)
+        total_seats: int = Field(default=180, ge=1, le=900)
+        available_seats: int = Field(default=180, ge=0, le=900)
         refundable: bool = True
         meals_included: bool = False
         baggage_kg: int = 15
@@ -419,32 +429,58 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         active: bool = True
 
     class FlightUpdate(BaseModel):
-        base_fare: Optional[float] = None
-        available_seats: Optional[int] = None
+        base_fare: Optional[float] = Field(default=None, ge=0)
+        available_seats: Optional[int] = Field(default=None, ge=0, le=900)
         active: Optional[bool] = None
         refundable: Optional[bool] = None
-        cabin_class: Optional[str] = None
+        cabin_class: Optional[Literal["economy", "premium_economy", "business", "first"]] = None
         departure_time: Optional[str] = None
         arrival_time: Optional[str] = None
 
     @router.get("/flights")
-    async def list_flights(limit: int = 100, user=Depends(require_roles("admin", "airline_manager"))):
-        items = await db.flights.find({}, {"_id": 0}).limit(limit).to_list(limit)
+    async def list_flights(
+        limit: int = Query(default=100, ge=1, le=200), offset: int = Query(default=0, ge=0),
+        airline: Optional[str] = None, destination: Optional[str] = None,
+        cabin: Optional[Literal["economy", "premium_economy", "business", "first"]] = None,
+        user=Depends(require_roles("admin", "airline_manager")),
+    ):
+        query = {"archived": {"$ne": True}}
+        if airline:
+            query["airline_code"] = airline.upper()
+        if destination:
+            query["destination_code"] = destination.upper()
+        if cabin:
+            query["cabin_class"] = cabin
+        query.update(flight_scope(user))
+        items = await db.flights.find(query, {"_id": 0}).sort([("departure_time", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
         return items
 
     @router.post("/flights")
     async def create_flight(payload: FlightCreate, user=Depends(require_roles("admin", "airline_manager"))):
-        airline = await db.airlines.find_one({"code": payload.airline_code.upper()}, {"_id": 0})
+        airline_code = payload.airline_code.upper()
+        if flight_scope(user).get("airline_code", airline_code) != airline_code:
+            raise HTTPException(403, "Manage flights for your assigned airline only")
+        airline = await db.airlines.find_one({"code": airline_code}, {"_id": 0})
         if not airline:
             raise HTTPException(400, "Airline not found")
-        for code in [payload.source_code, payload.destination_code]:
-            if not await db.airports.find_one({"code": code.upper()}):
-                raise HTTPException(400, f"Airport not found: {code}")
+        if payload.source_code.upper() == payload.destination_code.upper():
+            raise HTTPException(400, "Departure and destination airports must differ")
         src_ap = await db.airports.find_one({"code": payload.source_code.upper()}, {"_id": 0})
         dst_ap = await db.airports.find_one({"code": payload.destination_code.upper()}, {"_id": 0})
+        if not src_ap or not dst_ap:
+            raise HTTPException(400, "Select two existing airports")
+        if payload.available_seats > payload.total_seats:
+            raise HTTPException(400, "Available seats cannot exceed capacity")
+        departure, arrival = flight_times(payload.departure_time, payload.arrival_time)
         doc = {
             "id": str(uuid.uuid4()),
             **payload.model_dump(),
+            "airline_code": airline_code,
+            "source_code": src_ap["code"],
+            "destination_code": dst_ap["code"],
+            "departure_time": departure.isoformat(),
+            "arrival_time": arrival.isoformat(),
+            "duration_minutes": int((arrival - departure).total_seconds() // 60),
             "airline_id": airline["id"],
             "airline_name": airline["name"],
             "airline_color": airline["color"],
@@ -457,31 +493,66 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         doc.pop("_id", None)
         return doc
 
+    def flight_times(departure_time: str, arrival_time: str):
+        try:
+            departure, arrival = (datetime.fromisoformat(value) for value in (departure_time, arrival_time))
+            if not departure.tzinfo or not arrival.tzinfo or (arrival - departure).total_seconds() < 60:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Enter departure and arrival with time zones. Arrival must follow departure.")
+        return departure.astimezone(timezone.utc), arrival.astimezone(timezone.utc)
+
     @router.patch("/flights/{flight_id}")
     async def update_flight(flight_id: str, payload: FlightUpdate, user=Depends(require_roles("admin", "airline_manager"))):
         updates = {k: v for k, v in payload.model_dump().items() if v is not None}
         if not updates:
             raise HTTPException(400, "No fields to update")
-        res = await db.flights.update_one({"id": flight_id}, {"$set": updates})
+        query = {"id": flight_id, "archived": {"$ne": True}, **flight_scope(user)}
+        flight = await db.flights.find_one(query)
+        if not flight:
+            raise HTTPException(404, "Flight not found")
+        if "available_seats" in updates and updates["available_seats"] > flight["total_seats"]:
+            raise HTTPException(400, "Available seats cannot exceed capacity")
+        if "departure_time" in updates or "arrival_time" in updates:
+            departure, arrival = flight_times(
+                updates.get("departure_time", flight["departure_time"]), updates.get("arrival_time", flight["arrival_time"])
+            )
+            updates.update(departure_time=departure.isoformat(), arrival_time=arrival.isoformat(),
+                           duration_minutes=int((arrival - departure).total_seconds() // 60))
+        res = await db.flights.update_one(query, {"$set": updates})
         if res.matched_count == 0:
             raise HTTPException(404, "Flight not found")
-        f = await db.flights.find_one({"id": flight_id}, {"_id": 0})
+        f = await db.flights.find_one(query, {"_id": 0})
         return f
 
     @router.delete("/flights/{flight_id}")
     async def delete_flight(flight_id: str, user=Depends(require_roles("admin"))):
-        res = await db.flights.delete_one({"id": flight_id})
-        if res.deleted_count == 0:
+        res = await db.flights.update_one(
+            {"id": flight_id, "archived": {"$ne": True}},
+            {"$set": {"active": False, "archived": True}},
+        )
+        if res.matched_count == 0:
             raise HTTPException(404, "Flight not found")
         return {"success": True}
 
     # ---- Airports CRUD ----
-    class AirportIn(BaseModel):
-        code: str
-        name: str
-        city: str
-        country: str
+    class AirportDetails(BaseModel):
+        name: str = Field(min_length=2, max_length=120)
+        city: str = Field(min_length=2, max_length=100)
+        country: str = Field(min_length=2, max_length=100)
         timezone: Optional[str] = None
+
+    class AirportIn(AirportDetails):
+        code: str = Field(pattern=r"^[A-Za-z]{3}$")
+
+    @router.put("/airports/{code}/photo")
+    async def update_airport_photo(code: str, photo: AirportPhoto, user=Depends(require_roles("admin"))):
+        if photo.url.scheme != "https" or photo.source_url.scheme != "https" or photo.license_url.scheme != "https":
+            raise HTTPException(400, "Photo, source, and license links must use HTTPS")
+        result = await db.airports.update_one({"code": code.upper()}, {"$set": {"photo": photo.model_dump(mode="json")}})
+        if not result.matched_count:
+            raise HTTPException(404, "Airport not found")
+        return photo
 
     @router.post("/airports")
     async def create_airport(payload: AirportIn, user=Depends(require_roles("admin"))):
@@ -493,6 +564,17 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         doc.pop("_id", None)
         return doc
 
+    @router.put("/airports/{code}")
+    async def edit_airport(code: str, payload: AirportDetails, user=Depends(require_roles("admin"))):
+        code = code.upper()
+        updates = payload.model_dump(exclude_unset=True)
+        result = await db.airports.update_one({"code": code}, {"$set": updates})
+        if not result.matched_count:
+            raise HTTPException(404, "Airport not found")
+        await db.flights.update_many({"source_code": code}, {"$set": {"source_city": payload.city}})
+        await db.flights.update_many({"destination_code": code}, {"$set": {"destination_city": payload.city}})
+        return await db.airports.find_one({"code": code}, {"_id": 0})
+
     @router.delete("/airports/{code}")
     async def delete_airport(code: str, user=Depends(require_roles("admin"))):
         res = await db.airports.delete_one({"code": code.upper()})
@@ -501,11 +583,13 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         return {"success": True}
 
     # ---- Airlines CRUD ----
-    class AirlineIn(BaseModel):
-        code: str
-        name: str
-        color: str = "#1E3A8A"
-        rating: float = 4.0
+    class AirlineDetails(BaseModel):
+        name: str = Field(min_length=2, max_length=120)
+        color: str = Field(default="#1E3A8A", pattern=r"^#[0-9a-fA-F]{6}$")
+        rating: float = Field(default=4.0, ge=1, le=5)
+
+    class AirlineIn(AirlineDetails):
+        code: str = Field(pattern=r"^[A-Za-z0-9]{2,3}$")
 
     @router.post("/airlines")
     async def create_airline(payload: AirlineIn, user=Depends(require_roles("admin"))):
@@ -516,6 +600,17 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         await db.airlines.insert_one(doc)
         doc.pop("_id", None)
         return doc
+
+    @router.put("/airlines/{code}")
+    async def edit_airline(code: str, payload: AirlineDetails, user=Depends(require_roles("admin"))):
+        code = code.upper()
+        result = await db.airlines.update_one({"code": code}, {"$set": payload.model_dump()})
+        if not result.matched_count:
+            raise HTTPException(404, "Airline not found")
+        await db.flights.update_many({"airline_code": code}, {
+            "$set": {"airline_name": payload.name, "airline_color": payload.color, "airline_rating": payload.rating},
+        })
+        return await db.airlines.find_one({"code": code}, {"_id": 0})
 
     @router.delete("/airlines/{code}")
     async def delete_airline(code: str, user=Depends(require_roles("admin"))):
@@ -540,12 +635,14 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
         active: Optional[bool] = None
         title: Optional[str] = None
         description: Optional[str] = None
-        discount_value: Optional[float] = None
-        max_discount: Optional[float] = None
-        min_fare: Optional[float] = None
+        discount_type: Optional[Literal["percentage", "flat"]] = None
+        discount_value: Optional[float] = Field(default=None, ge=0)
+        max_discount: Optional[float] = Field(default=None, ge=0)
+        min_fare: Optional[float] = Field(default=None, ge=0)
+        category: Optional[str] = None
 
     @router.get("/coupons")
-    async def list_all_coupons(user=Depends(require_roles("admin", "airline_manager"))):
+    async def list_all_coupons(user=Depends(require_roles("admin"))):
         items = await db.coupons.find({}, {"_id": 0}).to_list(500)
         return items
 
@@ -562,6 +659,13 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
     @router.patch("/coupons/{code}")
     async def update_coupon(code: str, payload: CouponUpdate, user=Depends(require_roles("admin"))):
         updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+        if "discount_type" in updates or "discount_value" in updates:
+            original = await db.coupons.find_one({"code": code.upper()})
+            if not original:
+                raise HTTPException(404, "Coupon not found")
+            combined = {**original, **updates}
+            if combined["discount_type"] == "percentage" and combined["discount_value"] > 100:
+                raise HTTPException(400, "Percentage discounts must be between 0 and 100")
         res = await db.coupons.update_one({"code": code.upper()}, {"$set": updates})
         if res.matched_count == 0:
             raise HTTPException(404, "Coupon not found")
@@ -577,8 +681,17 @@ def create_admin_router(db: AsyncIOMotorDatabase, require_roles):
 
     # ---- All bookings (admin view) ----
     @router.get("/bookings")
-    async def all_bookings(user=Depends(require_roles("admin"))):
-        items = await db.bookings.find({}, {"_id": 0}).sort("created_at", -1).limit(500).to_list(500)
+    async def all_bookings(
+        q: str = Query(default="", max_length=120),
+        status: Optional[Literal["confirmed", "pending_payment", "cancelled"]] = None,
+        offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=200),
+        user=Depends(require_roles("admin")),
+    ):
+        query = {"status": status} if status else {}
+        if q.strip():
+            search = {"$regex": re.escape(q.strip()), "$options": "i"}
+            query["$or"] = [{"pnr": search}, {"contact_email": search}]
+        items = await db.bookings.find(query, {"_id": 0}).sort([("created_at", -1), ("id", 1)]).skip(offset).limit(limit).to_list(limit)
         return items
 
     return router
